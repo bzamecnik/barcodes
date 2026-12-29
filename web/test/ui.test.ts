@@ -166,6 +166,33 @@ describe('app', () => {
     expect(rowNames()).toEqual([]);
   });
 
+  it('updates the sheet map, page count and saved start position when switching layouts', async () => {
+    await loadApp();
+    $$('#list-empty button').find((b) => /sample/.test(b.textContent!))!.click();
+    type($('.count-input') as HTMLInputElement, '8');
+    $$('.sheet-cell')[23].click();
+    expect(summary()).toMatch(/2 sheets/);
+
+    await vi.waitFor(() => expect($('#download-pdf').hasAttribute('href')).toBe(true));
+    const select = $<HTMLSelectElement>('#sheet-layout');
+    expect(select.value).toBe('3x8');
+    select.value = '2x4';
+    select.dispatchEvent(new Event('change'));
+    expect($('#download-pdf').hasAttribute('href')).toBe(false);
+    expect($('#open-pdf').hasAttribute('href')).toBe(false);
+    await vi.waitFor(() => expect($('#download-pdf').hasAttribute('href')).toBe(true));
+    expect($$('.sheet-cell')).toHaveLength(8);
+    expect($('.sheet-cell.start').textContent).toBe('1');
+    expect(summary()).toMatch(/1 sheet$/);
+    $$('.sheet-cell')[7].click();
+    expect(summary()).toMatch(/2 sheets/);
+
+    await loadApp();
+    expect($<HTMLSelectElement>('#sheet-layout').value).toBe('2x4');
+    expect($('.sheet-cell.start').textContent).toBe('8');
+    expect(summary()).toMatch(/2 sheets/);
+  });
+
   it('chooses the start position on a partially used sheet', async () => {
     await loadApp();
     const summaryEl = $('.start-picker summary');

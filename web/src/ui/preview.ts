@@ -2,7 +2,7 @@
 // options affecting the printout.
 
 import { t } from '../i18n.ts';
-import { generatePdf, LABELS_PER_PAGE } from '../labels.ts';
+import { DEFAULT_LAYOUT, generatePdf, isSheetLayout, SHEETS } from '../labels.ts';
 import { labelsToPrint, type State, type Store } from '../store.ts';
 import { byId, debounce, h, icon } from './dom.ts';
 import { icons } from './icons.ts';
@@ -49,6 +49,7 @@ export function setupPreview(store: Store): void {
     let blob: Blob;
     try {
       const doc = generatePdf(labels, {
+        layout: state.settings.layout,
         logo: state.settings.logo ? { data: state.settings.logo } : null,
         showBorder: state.settings.showBorder,
       });
@@ -89,51 +90,65 @@ export function setupPreview(store: Store): void {
   store.subscribe((state, previous) => {
     if (state.products !== previous.products || state.counts !== previous.counts
       || state.settings !== previous.settings) {
+      // Don't offer the previous sheet while the new PDF is being built.
+      setEnabled(false);
       scheduleUpdate();
     }
   });
   update(store.state);
 }
 
-const COLUMNS = 3;
-
-/** Dropdown with a sheet map to choose the first free sticker of a sheet. */
+/** Choose the sheet layout and the first free sticker. */
 export function setupStartPicker(store: Store): void {
   const container = byId('start-picker');
   const summaryText = h('span', {});
+  const select = h('select', { id: 'sheet-layout', class: 'select' },
+    ...Object.entries(SHEETS).map(([value, sheet]) =>
+      h('option', { value }, `${sheet.columns} × ${sheet.rows} (${sheet.size})`)));
+  select.addEventListener('change', () => {
+    const layout = select.value;
+    if (!isSheetLayout(layout) || layout === store.state.settings.layout) return;
+    store.update((s) => ({ ...s, settings: { ...s.settings, layout, startPosition: 1 } }));
+  });
   const grid = h('div', { class: 'sheet-map', attrs: { role: 'group', 'aria-label': t.firstFreeSticker } });
+  const popover = h('div', { class: 'popover' },
+    h('label', {}, h('strong', {}, t.sheetLayout), select),
+    h('p', {}, h('strong', {}, t.partiallyUsedSheet)),
+    h('p', { class: 'muted' }, t.partiallyUsedHint),
+    grid);
   const details = h('details', { class: 'start-picker' },
     h('summary', { class: 'btn' }, icon(icons.grid), summaryText),
-    h('div', { class: 'popover' },
-      h('p', {}, h('strong', {}, t.partiallyUsedSheet)),
-      h('p', { class: 'muted' }, t.partiallyUsedHint),
-      grid));
+    popover);
   container.replaceChildren(details);
 
-  const cells = Array.from({ length: LABELS_PER_PAGE }, (_, i) => {
-    const position = i + 1;
-    return h('button', {
-      type: 'button',
-      class: 'sheet-cell',
-      title: t.startAtSticker(position, Math.floor(i / COLUMNS) + 1, (i % COLUMNS) + 1),
-      on: {
-        click: () => {
-          store.update((s) => ({ ...s, settings: { ...s.settings, startPosition: position } }));
-          details.open = false;
-        },
-      },
-    }, String(position));
-  });
-  grid.replaceChildren(...cells);
-
-  function render(start: number): void {
-    summaryText.textContent = start === 1 ? t.newSheet : t.startAt(start);
+  function render({ layout, startPosition: start }: State['settings']): void {
+    const { columns, rows, capacity, width, height } = SHEETS[layout];
+    select.value = layout;
+    const positionText = start === 1 ? t.newSheet : t.startAt(start);
+    summaryText.textContent = layout === DEFAULT_LAYOUT ? positionText : `${columns}×${rows} · ${positionText}`;
     details.classList.toggle('active', start !== 1);
-    cells.forEach((cell, i) => {
-      cell.classList.toggle('used', i + 1 < start);
-      cell.classList.toggle('start', i + 1 === start);
-      cell.setAttribute('aria-pressed', String(i + 1 === start));
-    });
+    grid.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+    grid.style.setProperty('--cell-ratio', String(width / height));
+    grid.replaceChildren(...Array.from({ length: capacity }, (_, i) => {
+      const position = i + 1;
+      const cell = h('button', {
+        type: 'button',
+        class: 'sheet-cell',
+        title: t.startAtSticker(position, Math.floor(i / columns) + 1, (i % columns) + 1),
+        attrs: { 'aria-pressed': String(position === start) },
+        on: {
+          click: () => {
+            // Reopen at the layout selector even after scrolling to the last row.
+            popover.scrollTop = 0;
+            store.update((s) => ({ ...s, settings: { ...s.settings, startPosition: position } }));
+            details.open = false;
+          },
+        },
+      }, String(position));
+      cell.classList.toggle('used', position < start);
+      cell.classList.toggle('start', position === start);
+      return cell;
+    }));
   }
 
   // close when clicking outside
@@ -142,9 +157,10 @@ export function setupStartPicker(store: Store): void {
   });
 
   store.subscribe((state, previous) => {
-    if (state.settings.startPosition !== previous.settings.startPosition) {
-      render(state.settings.startPosition);
+    if (state.settings.layout !== previous.settings.layout ||
+      state.settings.startPosition !== previous.settings.startPosition) {
+      render(state.settings);
     }
   });
-  render(store.state.settings.startPosition);
+  render(store.state.settings);
 }

@@ -13,7 +13,7 @@ from sqlalchemy import asc
 
 from platformdirs import user_data_dir
 
-from barcodes import generate_pdf, generate_values
+from barcodes import DEFAULT_LAYOUT, LAYOUTS, generate_pdf, generate_values
 
 
 def default_database_uri():
@@ -55,6 +55,9 @@ def index():
 
 @app.route('/pdf', methods=['POST'])
 def pdf():
+    layout = request.form.get('layout', DEFAULT_LAYOUT)
+    if layout not in LAYOUTS:
+        return 'Unknown sticker layout', 400
     products = Product.query.order_by(asc(Product.id)).all()
     counts = [int(c or 0) for c in request.form.getlist('count')]
     product_ids = [int(p) for p in request.form.getlist('product_id')]
@@ -65,7 +68,7 @@ def pdf():
     eans, texts = generate_values(counted_products)
 
     with BytesIO() as pdf_file:
-        generate_pdf(eans, texts, pdf_file, logo_path)
+        generate_pdf(eans, texts, pdf_file, logo_path, layout=layout)
         response = make_response(pdf_file.getvalue())
 
     now = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -80,7 +83,8 @@ def pdf():
 @app.route('/products', methods=['GET'])
 def list_products():
     products = Product.query.order_by(asc(Product.ean)).all()
-    return render_template('products.html', products=products)
+    return render_template('products.html', products=products,
+                           layouts=LAYOUTS, default_layout=DEFAULT_LAYOUT)
 
 
 @app.route('/products/new', methods=['POST'])

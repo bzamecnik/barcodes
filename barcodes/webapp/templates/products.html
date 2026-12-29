@@ -69,6 +69,14 @@
                 </tbody>
             </table>
         </div>
+        <div class="mb-3 col-sm-4">
+            <label for="layout" class="form-label">A4 layout (columns × rows)</label>
+            <select name="layout" id="layout" class="form-select">
+                {% for key, (cols, rows) in layouts.items() %}
+                <option value="{{ key }}" {% if key == default_layout %}selected{% endif %}>{{ cols }} × {{ rows }} ({{ cols * rows }} stickers)</option>
+                {% endfor %}
+            </select>
+        </div>
         <div class="mb-3 col-sm-2">
             <button type="submit" class="form-control btn btn-primary" {% if not products %}disabled{%endif%}>Generate
                 PDF

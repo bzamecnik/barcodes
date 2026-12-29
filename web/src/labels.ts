@@ -20,21 +20,41 @@ export interface Logo {
 }
 
 export interface LayoutOptions {
+  layout?: SheetLayout;
   logo?: Logo | null;
   /** draw label outlines (for checking alignment with the sticker sheet) */
   showBorder?: boolean;
 }
 
-// sticker sheet: A4 with 3 x 8 stickers of 70 x 36 mm
+// A4, with no gaps between stickers and equal top and bottom margins.
 const PAGE_WIDTH = 210 * MM;
 const PAGE_HEIGHT = 297 * MM;
-const COLUMNS = 3;
-const ROWS = 8;
-/** top and bottom page margin */
 const Y_MARGIN = 4.5 * MM;
-const LABEL_WIDTH = PAGE_WIDTH / COLUMNS;
-const LABEL_HEIGHT = (PAGE_HEIGHT - 2 * Y_MARGIN) / ROWS;
-export const LABELS_PER_PAGE = COLUMNS * ROWS;
+
+function sheet(columns: number, rows: number) {
+  const width = PAGE_WIDTH / columns;
+  const height = (PAGE_HEIGHT - 2 * Y_MARGIN) / rows;
+  return {
+    columns, rows, width, height, capacity: columns * rows,
+    size: `${Math.round(width / MM)} × ${Math.round(height / MM)} mm`,
+  };
+}
+
+export const SHEETS = {
+  '3x8': sheet(3, 8),
+  '3x6': sheet(3, 6),
+  '2x6': sheet(2, 6),
+  '2x4': sheet(2, 4),
+};
+export type SheetLayout = keyof typeof SHEETS;
+export const DEFAULT_LAYOUT = '3x8';
+
+export function isSheetLayout(value: unknown): value is SheetLayout {
+  return typeof value === 'string' && Object.hasOwn(SHEETS, value);
+}
+
+// Keep the 70 x 36 mm artwork, including barcode module widths, at actual size.
+const { width: LABEL_WIDTH, height: LABEL_HEIGHT } = SHEETS[DEFAULT_LAYOUT];
 
 // barcode
 const CODE_WIDTH = 37 * MM;
@@ -144,6 +164,7 @@ export function descriptionWarnings(description: string, hasLogo: boolean): stri
  * empty space on the sheet. Throws on invalid EANs.
  */
 export function generatePdf(labels: Label[], options: LayoutOptions = {}): jsPDF {
+  const { columns, rows, width, height, capacity } = SHEETS[options.layout ?? DEFAULT_LAYOUT];
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
   doc.setProperties({ title: 'Barcodes', creator: 'barcodes' });
 
@@ -168,7 +189,7 @@ export function generatePdf(labels: Label[], options: LayoutOptions = {}): jsPDF
   doc.setTextColor(0, 0, 0);
 
   labels.forEach((label, i) => {
-    const indexOnPage = i % LABELS_PER_PAGE;
+    const indexOnPage = i % capacity;
     if (indexOnPage === 0 && i > 0) {
       doc.addPage();
     }
@@ -182,15 +203,18 @@ export function generatePdf(labels: Label[], options: LayoutOptions = {}): jsPDF
     const code = validation.code;
 
     // fill rows from the top
-    const row = Math.floor(indexOnPage / COLUMNS);
-    const col = indexOnPage % COLUMNS;
-    const x0 = LABEL_WIDTH * col;
-    const y0 = Y_MARGIN + LABEL_HEIGHT * (ROWS - 1 - row);
+    const row = Math.floor(indexOnPage / columns);
+    const col = indexOnPage % columns;
+    const left = width * col;
+    const bottom = Y_MARGIN + height * (rows - 1 - row);
 
     if (options.showBorder) {
       doc.setLineWidth(0.5);
-      rect(x0, y0, LABEL_WIDTH, LABEL_HEIGHT, 'S');
+      rect(left, bottom, width, height, 'S');
     }
+
+    const x0 = left + (width - LABEL_WIDTH) / 2;
+    const y0 = bottom + (height - LABEL_HEIGHT) / 2;
 
     // barcode
     const codeX = x0 + CODE_X;

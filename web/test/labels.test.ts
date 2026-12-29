@@ -35,6 +35,14 @@ describe('generatePdf', () => {
     expect(generatePdf(Array(24).fill(label)).getNumberOfPages()).toBe(1);
     expect(generatePdf(Array(25).fill(label)).getNumberOfPages()).toBe(2);
   });
+  it.each([
+    ['3x8', 24], ['3x6', 18], ['2x6', 12], ['2x4', 8],
+  ] as const)('paginates %s at its last sticker, counting skipped cells', (layout, capacity) => {
+    const labels = Array(capacity).fill(label);
+    labels[0] = { ean: '', description: '' };
+    expect(generatePdf(labels, { layout }).getNumberOfPages()).toBe(1);
+    expect(generatePdf([...labels, label], { layout }).getNumberOfPages()).toBe(2);
+  });
   it('rejects an invalid EAN', () => {
     expect(() => generatePdf([{ ean: '8594199700122', description: '' }])).toThrow(/check digit/);
   });

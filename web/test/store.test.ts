@@ -146,6 +146,12 @@ describe('persistence', () => {
     });
     expect(s.products).toHaveLength(1);
     expect(s.counts).toEqual({ 1: 3 });
-    expect(s.settings).toMatchObject({ startPosition: 24, showBorder: true, logo: null });
+    expect(s.settings).toMatchObject({ layout: '3x8', startPosition: 24, showBorder: true, logo: null });
+  });
+
+  it('clamps restored positions to the selected layout and handles unknown layouts', () => {
+    const settings = (layout: string) => parseState({ settings: { layout, startPosition: 25 } }).settings;
+    expect(settings('2x6')).toMatchObject({ layout: '2x6', startPosition: 12 });
+    expect(settings('toString')).toMatchObject({ layout: '3x8', startPosition: 24 });
   });
 });

@@ -27,7 +27,7 @@ const en = {
   languageName: 'English',
 
   appName: 'Barcodes',
-  appDescription: 'Print EAN-13 barcode stickers for your products, on A4 sheets with 3 × 8 stickers.',
+  appDescription: 'Print EAN-13 barcode stickers for your products on A4 sheets.',
 
   // header and banners
   addProduct: 'Add product',
@@ -78,6 +78,7 @@ const en = {
   downloadPdf: 'Download PDF',
   pdfFailed: 'Could not create the PDF',
   newSheet: 'New sheet',
+  sheetLayout: 'A4 sheet layout',
   startAt: (position: number) => `Start at ${position}`,
   partiallyUsedSheet: 'Partially used sheet?',
   partiallyUsedHint: 'Click the first free sticker. Printing starts there.',
@@ -191,7 +192,7 @@ const cs: Messages = {
   languageName: 'Čeština',
 
   appName: 'Čárové kódy',
-  appDescription: 'Tisk štítků s čárovými kódy EAN-13 pro vaše produkty na archy A4 s 3 × 8 štítky.',
+  appDescription: 'Tisk štítků s čárovými kódy EAN-13 pro vaše produkty na archy A4.',
 
   addProduct: 'Přidat produkt',
   settings: 'Nastavení',
@@ -240,6 +241,7 @@ const cs: Messages = {
   downloadPdf: 'Stáhnout PDF',
   pdfFailed: 'PDF se nepodařilo vytvořit',
   newSheet: 'Nový arch',
+  sheetLayout: 'Rozložení archu A4',
   startAt: (position) => `Začít od ${position}`,
   partiallyUsedSheet: 'Načatý arch?',
   partiallyUsedHint: 'Klikněte na první volný štítek. Tisk začne od něj.',

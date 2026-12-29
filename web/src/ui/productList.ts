@@ -234,7 +234,8 @@ export function setupProductList(store: Store, actions: ProductListActions): Pro
 
   store.subscribe((state, previous) => {
     if (state.products !== previous.products) render();
-    else if (state.counts !== previous.counts) syncCounts(state);
+    else if (state.counts !== previous.counts || state.settings.layout !== previous.settings.layout
+      || state.settings.startPosition !== previous.settings.startPosition) syncCounts(state);
   });
   render();
 

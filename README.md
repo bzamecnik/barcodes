@@ -2,7 +2,18 @@
 
 A tool to lay out product barcodes from a CSV to a PDF.
 
-It lays out up to 24 (3x8) stickers of size 70x36 mm per each A4 page.
+Choose an A4 sheet by its columns and rows. The default is unchanged.
+
+| Layout | Stickers per sheet | Sticker size |
+| --- | ---: | --- |
+| `3x8` (default) | 24 | 70 × 36 mm |
+| `3x6` | 18 | 70 × 48 mm |
+| `2x6` | 12 | 105 × 48 mm |
+| `2x4` | 8 | 105 × 72 mm |
+
+All layouts have 4.5 mm top and bottom margins, no side margins and no gaps.
+The barcode, logo and text keep their original size and are centered as a
+group on larger stickers. Check the sheet dimensions before printing.
 
 There can be an EAN13 code, up to 4 lines of short description and a logo.
 
@@ -18,8 +29,9 @@ set how many stickers you need for each product, check the preview and print.
 - **Counts:** type them, use the +/- buttons, or scan the products with a
   barcode scanner into the search box (each scan adds one sticker; an unknown
   EAN opens the form to add the product).
-- **Partially used sheet:** choose the first free sticker ("New sheet" button
-  above the preview).
+- **Sheet layout:** open "New sheet" above the preview to choose the layout.
+  Changing it resets the first sticker to 1. On a partially used sheet,
+  choose the first free sticker on the map after choosing the layout.
 - **Printing:** print the PDF at 100 % ("Actual size"), not "Fit to page".
 - **Logo:** optional, in Settings. It's printed above the description.
 - **Data** stays in the browser (localStorage), nothing is sent anywhere. Use
@@ -44,6 +56,7 @@ npm test        # unit tests and a smoke test of the page (happy-dom)
 npm run build   # static site in web/dist
 # render a PDF from a CSV without a browser (to compare with the Python output):
 node scripts/render-pdf.ts ../products.csv labels.pdf --logo ../barcodes/logo.png
+node scripts/render-pdf.ts ../products.csv labels.pdf --layout 2x6 --border
 ```
 
 ### Releasing
@@ -177,6 +190,7 @@ PVDF KYNAR
 
 ```shell
 barcodes products.csv labels.pdf -l logo.png
+barcodes products.csv labels.pdf --layout 2x6
 ```
 
 Or as a web application:
@@ -194,7 +208,8 @@ For development:
 FLASK_APP=barcodes.webapp FLASK_DEBUG=True flask run --port 5001
 ```
 
-You can fill in the CSV into a text area nad generate a PDF.
+Choose the product counts and A4 layout on the products page, then select
+**Generate PDF**.
 
 #### Docker
 

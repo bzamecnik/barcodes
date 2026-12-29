@@ -7,7 +7,7 @@
 import { validateEan } from './ean13.ts';
 import type { LanguageSetting } from './i18n.ts';
 import { t } from './i18n.ts';
-import { LABELS_PER_PAGE, type Label } from './labels.ts';
+import { DEFAULT_LAYOUT, isSheetLayout, SHEETS, type Label, type SheetLayout } from './labels.ts';
 
 export interface Product {
   id: string;
@@ -21,6 +21,7 @@ export interface Settings {
   logo: string | null;
   logoName: string | null;
   showBorder: boolean;
+  layout: SheetLayout;
   /** 1-based index of the first sticker to use on the first sheet */
   startPosition: number;
   /** language of the UI, 'auto' follows the browser */
@@ -44,7 +45,7 @@ export function emptyState(): State {
   return {
     products: [],
     counts: {},
-    settings: { logo: null, logoName: null, showBorder: false, startPosition: 1, language: 'auto' },
+    settings: { logo: null, logoName: null, showBorder: false, layout: DEFAULT_LAYOUT, startPosition: 1, language: 'auto' },
     lastChange: null,
     lastBackup: null,
   };
@@ -220,7 +221,8 @@ export function orderSummary(state: State): { stickers: number; products: number
       products++;
     }
   }
-  const sheets = stickers ? Math.ceil((state.settings.startPosition - 1 + stickers) / LABELS_PER_PAGE) : 0;
+  const { capacity } = SHEETS[state.settings.layout];
+  const sheets = stickers ? Math.ceil((state.settings.startPosition - 1 + stickers) / capacity) : 0;
   return { stickers, products, sheets };
 }
 
@@ -245,7 +247,9 @@ export function parseState(raw: unknown): State {
     }
   }
   const settings = { ...base.settings, ...(r.settings ?? {}) };
-  settings.startPosition = Math.min(LABELS_PER_PAGE, Math.max(1, Math.floor(Number(settings.startPosition) || 1)));
+  if (!isSheetLayout(settings.layout)) settings.layout = DEFAULT_LAYOUT;
+  const { capacity } = SHEETS[settings.layout];
+  settings.startPosition = Math.min(capacity, Math.max(1, Math.floor(Number(settings.startPosition) || 1)));
   settings.showBorder = !!settings.showBorder;
   if (!(['auto', 'en', 'cs'] as unknown[]).includes(settings.language)) settings.language = 'auto';
   return {
